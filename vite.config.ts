@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import fs from 'node:fs';
 
 export default defineConfig({
+    base: '/maplibre-flyto-minzoom-bug/',
     plugins: [
         {
             name: 'strip-maplibre-sourcemap',

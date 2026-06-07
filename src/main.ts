@@ -162,8 +162,8 @@ async function main(): Promise<void> {
     import('./libs/before/maplibre-gl.mjs'),
     import('./libs/after/maplibre-gl.mjs'),
   ]) as [ML, ML];
-  mlBefore.setWorkerUrl('/before/maplibre-gl-worker.mjs');
-  mlAfter.setWorkerUrl('/after/maplibre-gl-worker.mjs');
+  mlBefore.setWorkerUrl(import.meta.env.BASE_URL + 'before/maplibre-gl-worker.mjs');
+  mlAfter.setWorkerUrl(import.meta.env.BASE_URL + 'after/maplibre-gl-worker.mjs');
 
   (document.getElementById('mapMinZoom') as HTMLInputElement).value = String(DEFAULT_MAP_MIN_ZOOM);
   (document.getElementById('duration') as HTMLInputElement).value = String(DEFAULT_DURATION);
