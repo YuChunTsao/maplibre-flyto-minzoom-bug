@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>maplibre-gl-js flyTo center bug - Verification</title>
+  <link rel="stylesheet" href="/before/maplibre-gl.css" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+
+<body>
+  <div>
+    <p class="description">The map's minZoom will be restricted during the flight animation to simulate the bug.</p>
+    <a href="https://github.com/maplibre/maplibre-gl-js/issues/6839" target="_blank">
+      GitHub issue #6839: fitBounds problem with minZoom
+    </a>
+  </div>
+  <section class="controls">
+    <div class="control-group">
+      <label for="mapMinZoom">Map minZoom</label>
+      <input id="mapMinZoom" type="number" min="0" max="10" step="0.5" />
+    </div>
+    <div class="control-group">
+      <label for="duration">Duration (ms)</label>
+      <input id="duration" type="number" min="1000" max="15000" step="500" />
+    </div>
+    <button id="btnFitBounds">fitBounds</button>
+    <button id="btnReset" class="secondary">Reset</button>
+    <div class="control-group">
+      <label for="currentZoom">Current Zoom: </label>
+      <span id="currentZoom"></span>
+    </div>
+  </section>
+
+  <main class="maps-container">
+    <div class="map-wrapper">
+      <div class="map-label before">Before (buggy)</div>
+      <div id="map-before" class="map"></div>
+    </div>
+    <div class="map-wrapper">
+      <div class="map-label after">After (fixed)</div>
+      <div id="map-after" class="map"></div>
+    </div>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
