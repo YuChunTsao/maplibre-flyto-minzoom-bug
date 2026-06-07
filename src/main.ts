@@ -1,15 +1,17 @@
-import type * as MapLibreType from 'maplibre-gl';
-
 const INITIAL_CENTER: [number, number] = [121.23114571259566, 25.080522249700618];
 const TARGET_CENTER: [number, number] = [139.77810166997398, 35.54834651156108];
-const INITIAL_ZOOM = 13;
 const BOUNDS_OFFSET = 0.05;
 const STYLE = 'https://tiles.openfreemap.org/styles/bright';
 const DEFAULT_MAP_MIN_ZOOM = 10;
-const DEFAULT_DURATION = 10000;
+const DEFAULT_SPEED = 0.3;
+const ISSUE_BOUNDS = [[20.29224, 44.73458], [20.54438, 45.1063]] as [[number, number], [number, number]];
+const ISSUE_INITIAL_CENTER: [number, number] = [20.29224, 44.73458];
+const DEFAULT_START_ZOOM = 5;
 
-type ML = typeof MapLibreType;
-type MapInstance = MapLibreType.Map;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ML = any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type MapInstance = any;
 
 let mapBefore: MapInstance | null = null;
 let mapAfter: MapInstance | null = null;
@@ -25,8 +27,12 @@ function getMapMinZoom(): number {
   return parseFloat((document.getElementById('mapMinZoom') as HTMLInputElement).value);
 }
 
-function getDuration(): number {
-  return parseInt((document.getElementById('duration') as HTMLInputElement).value, 10);
+function getSpeed(): number {
+  return parseFloat((document.getElementById('speed') as HTMLInputElement).value);
+}
+
+function getStartZoom(): number {
+  return parseFloat((document.getElementById('startZoom') as HTMLInputElement).value);
 }
 
 function emptyLine() {
@@ -71,17 +77,20 @@ function setupMapSync(): void {
 function startTrajectoryRecording(
   map: MapInstance,
   points: [number, number][],
-  minZoom: number
+  minZoom: number,
+  clearFirst = true
 ): void {
   flightsActive++;
   map.setMinZoom(minZoom);
-  points.length = 0;
-  (map.getSource('trajectory') as MapLibreType.GeoJSONSource | undefined)?.setData(emptyLine());
+  if (clearFirst) {
+    points.length = 0;
+    map.getSource('trajectory')?.setData(emptyLine());
+  }
 
   const moveHandler = () => {
     const { lng, lat } = map.getCenter();
     points.push([lng, lat]);
-    (map.getSource('trajectory') as MapLibreType.GeoJSONSource | undefined)?.setData({
+    map.getSource('trajectory')?.setData({
       type: 'Feature',
       geometry: { type: 'LineString', coordinates: points },
       properties: {},
@@ -100,8 +109,8 @@ function initMap(ml: ML, containerId: string): MapInstance {
   const map = new ml.Map({
     container: containerId,
     style: STYLE,
-    center: INITIAL_CENTER,
-    zoom: INITIAL_ZOOM,
+    center: ISSUE_INITIAL_CENTER,
+    zoom: DEFAULT_START_ZOOM,
     // no minZoom — applied transiently during each flight
   });
   map.addControl(new ml.NavigationControl(), 'top-right');
@@ -136,25 +145,39 @@ function reinitMaps(): void {
 function triggerFitBounds(): void {
   if (!mapBefore || !mapAfter) return;
 
-  const duration = getDuration();
+  mapBefore.jumpTo({ center: INITIAL_CENTER, zoom: getStartZoom() });
+  mapAfter.jumpTo({ center: INITIAL_CENTER, zoom: getStartZoom() });
+
   const mapMinZoom = getMapMinZoom();
 
   startTrajectoryRecording(mapBefore, pointsBefore, mapMinZoom);
   startTrajectoryRecording(mapAfter, pointsAfter, mapMinZoom);
 
-  const options: MapLibreType.FitBoundsOptions = {
-    duration,
-    padding: 40,
-  };
+  const options = { speed: getSpeed(), padding: 40 };
 
   const [lng, lat] = TARGET_CENTER;
-  const bounds: [MapLibreType.LngLatLike, MapLibreType.LngLatLike] = [
+  const bounds: [[number, number], [number, number]] = [
     [lng - BOUNDS_OFFSET, lat - BOUNDS_OFFSET],
     [lng + BOUNDS_OFFSET, lat + BOUNDS_OFFSET],
   ];
 
   mapBefore.fitBounds(bounds, options);
   mapAfter.fitBounds(bounds, options);
+}
+
+function triggerIssueFitBounds(): void {
+  if (!mapBefore || !mapAfter) return;
+
+  mapBefore.jumpTo({ center: ISSUE_INITIAL_CENTER, zoom: getStartZoom() });
+  mapAfter.jumpTo({ center: ISSUE_INITIAL_CENTER, zoom: getStartZoom() });
+
+  const mapMinZoom = getMapMinZoom();
+  const opts = { speed: getSpeed() };
+
+  startTrajectoryRecording(mapBefore, pointsBefore, mapMinZoom);
+  startTrajectoryRecording(mapAfter, pointsAfter, mapMinZoom);
+  mapBefore.fitBounds(ISSUE_BOUNDS, opts, { initialMove: true });
+  mapAfter.fitBounds(ISSUE_BOUNDS, opts, { initialMove: true });
 }
 
 async function main(): Promise<void> {
@@ -166,12 +189,13 @@ async function main(): Promise<void> {
   mlAfter.setWorkerUrl(import.meta.env.BASE_URL + 'after/maplibre-gl-worker.mjs');
 
   (document.getElementById('mapMinZoom') as HTMLInputElement).value = String(DEFAULT_MAP_MIN_ZOOM);
-  (document.getElementById('duration') as HTMLInputElement).value = String(DEFAULT_DURATION);
+  (document.getElementById('speed') as HTMLInputElement).value = String(DEFAULT_SPEED);
+  (document.getElementById('startZoom') as HTMLInputElement).value = String(DEFAULT_START_ZOOM);
 
   reinitMaps();
 
   document.getElementById('btnFitBounds')!.addEventListener('click', triggerFitBounds);
-  document.getElementById('btnReset')!.addEventListener('click', reinitMaps);
+  document.getElementById('btnIssueCase')!.addEventListener('click', triggerIssueFitBounds);
 }
 
 main().catch(console.error);

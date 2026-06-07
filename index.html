@@ -22,11 +22,15 @@
       <input id="mapMinZoom" type="number" min="0" max="10" step="0.5" />
     </div>
     <div class="control-group">
-      <label for="duration">Duration (ms)</label>
-      <input id="duration" type="number" min="1000" max="15000" step="500" />
+      <label for="speed">Speed</label>
+      <input id="speed" type="number" min="0.1" max="3" step="0.1" />
     </div>
-    <button id="btnFitBounds">fitBounds</button>
-    <button id="btnReset" class="secondary">Reset</button>
+    <div class="control-group">
+      <label for="startZoom">Start Zoom</label>
+      <input id="startZoom" type="number" min="0" max="20" step="0.5" />
+    </div>
+    <button id="btnIssueCase">Issue Case</button>
+    <button id="btnFitBounds">Another Case</button>
     <div class="control-group">
       <label for="currentZoom">Current Zoom: </label>
       <span id="currentZoom"></span>
